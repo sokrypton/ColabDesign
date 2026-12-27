@@ -1523,6 +1523,12 @@ class EmbeddingsAndEvoformer(hk.Module):
             # Ensure consistent behaviour during testing:
             placeholder_for_undefined=not gc.zero_init)
 
+        # Without placeholders, undefined angles can depend on the coordinate origin.
+        if gc.zero_init:
+          valid = ret['torsion_angles_mask'][..., None]
+          for key in ('torsion_angles_sin_cos', 'alt_torsion_angles_sin_cos'):
+            ret[key] = jnp.where(valid, ret[key], 0.)
+
         template_features = jnp.concatenate([
             aatype_one_hot,
             jnp.reshape(ret['torsion_angles_sin_cos'], [num_templ, num_res, 14]),
